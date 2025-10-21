@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Belegung.org Rotator</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+    .frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .4s ease;
+    }
+    .frame.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .hud {
+      position: fixed;
+      right: 12px;
+      top: 12px;
+      background: rgba(0,0,0,.6);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.3;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    .hud button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 6px 10px;
+      background: rgba(255,255,255,.1);
+      color: #fff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <iframe id="frame0" class="frame visible" title="Seite 1"></iframe>
+    <iframe id="frame1" class="frame" title="Seite 2"></iframe>
+  </div>
+
+  <div class="hud" id="hud">
+    <span id="status">Lädt…</span>
+    <button id="hideHud" title="Status ausblenden">×</button>
+  </div>
+
+  <script>
+    const URLS = [
+      "https://belegung.org/cgi-bin/belegung.pl?qr=52!1!296!",
+      "https://belegung.org/cgi-bin/belegung.pl?qr=52!2!296!"
+    ];
+    const SWITCH_EVERY_MS = 30_000;
+    const RELOAD_EVERY_MS = 60 * 60 * 1000;
+
+    const frames = [
+      document.getElementById('frame0'),
+      document.getElementById('frame1')
+    ];
+    const statusEl = document.getElementById('status');
+
+    function withCacheBuster(url) {
+      const t = Date.now();
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}_=${t}`;
+    }
+
+    function updateStatus(activeIdx, nextSwitchTs) {
+      const activeUrl = URLS[activeIdx];
+      const nextInSec = Math.max(0, Math.round((nextSwitchTs - Date.now()) / 1000));
+      statusEl.textContent = `Aktiv: ${activeUrl} | Wechsel in ${nextInSec}s`;
+    }
+
+    frames[0].src = withCacheBuster(URLS[0]);
+    frames[1].src = withCacheBuster(URLS[1]);
+
+    let active = 0;
+    let nextSwitchAt = Date.now() + SWITCH_EVERY_MS;
+    updateStatus(active, nextSwitchAt);
+
+    setInterval(() => {
+      active = active ^ 1;
+      frames[active].classList.add('visible');
+      frames[active ^ 1].classList.remove('visible');
+      nextSwitchAt = Date.now() + SWITCH_EVERY_MS;
+      updateStatus(active, nextSwitchAt);
+    }, SWITCH_EVERY_MS);
+
+    setInterval(() => {
+      frames[0].src = withCacheBuster(URLS[0]);
+      frames[1].src = withCacheBuster(URLS[1]);
+    }, RELOAD_EVERY_MS);
+
+    setInterval(() => updateStatus(active, nextSwitchAt), 1000);
+
+    document.getElementById('hideHud').addEventListener('click', () => {
+      document.getElementById('hud').remove();
+    });
+  </script>
+</body>
+</html>
